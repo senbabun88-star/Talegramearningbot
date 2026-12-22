@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Refer & Earn Bot — Admin Panel</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Login View -->
+  <div id="login-view" class="login-wrapper hidden">
+    <div class="login-card">
+      <div class="brand-badge">⚡ Refer & Earn Bot</div>
+      <h1>Admin Sign In</h1>
+      <p class="muted">Enter your admin password to manage the bot, ledger, and withdrawals.</p>
+      <form id="login-form">
+        <label for="login-password">Password</label>
+        <input id="login-password" type="password" autocomplete="current-password" required placeholder="Enter admin password" />
+        <div id="login-error" class="alert error hidden"></div>
+        <button type="submit" class="btn primary full">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- App Shell -->
+  <div id="app-view" class="app-shell hidden">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <span class="logo">⚡ Refer & Earn</span>
+        <button id="close-sidebar" class="icon-btn mobile-only" aria-label="Close menu">✕</button>
+      </div>
+      <nav class="nav-links">
+        <button class="nav-item active" data-tab="dashboard">📊 Dashboard</button>
+        <button class="nav-item" data-tab="users">👥 Users</button>
+        <button class="nav-item" data-tab="payments">💸 Payments</button>
+        <button class="nav-item" data-tab="referrals">🌳 Referrals</button>
+        <button class="nav-item" data-tab="settings">⚙️ Bot Settings</button>
+        <button class="nav-item" data-tab="texts">💬 Bot Texts</button>
+        <button class="nav-item" data-tab="backups">💾 Backups & Logs</button>
+      </nav>
+      <div class="sidebar-footer">
+        <div id="sidebar-bot-status" class="bot-pill offline">Bot: Offline</div>
+        <button id="logout-btn" class="btn ghost full">Sign Out</button>
+      </div>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <button id="open-sidebar" class="icon-btn mobile-only" aria-label="Open menu">☰</button>
+        <h2 id="page-title">Dashboard</h2>
+        <div class="topbar-actions">
+          <span id="toast" class="toast hidden"></span>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- Dashboard -->
+        <section id="tab-dashboard" class="tab-panel active">
+          <div class="kpi-grid" id="dashboard-kpis"></div>
+          <div class="card">
+            <div class="card-header">
+              <h3>Bot Runtime</h3>
+              <div class="btn-group">
+                <button id="btn-start-bot" class="btn primary sm">Start Bot</button>
+                <button id="btn-stop-bot" class="btn danger sm">Stop Bot</button>
+              </div>
+            </div>
+            <div id="dashboard-bot-info" class="muted"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Recent Activity</h3></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>
+                <tbody id="dashboard-logs"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Users -->
+        <section id="tab-users" class="tab-panel hidden">
+          <div class="toolbar">
+            <input id="user-search" type="search" placeholder="Search by Telegram ID, @username, name, or UPI..." />
+            <div class="pill-group" id="user-filters">
+              <button class="pill active" data-filter="all">All</button>
+              <button class="pill" data-filter="verified">Verified</button>
+              <button class="pill" data-filter="suspicious">Suspicious</button>
+              <button class="pill" data-filter="blocked">Blocked</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>ID</th><th>User</th><th>Balance</th><th>Referrals</th><th>UPI</th><th>Status</th><th>Action</th></tr>
+                </thead>
+                <tbody id="users-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Payments -->
+        <section id="tab-payments" class="tab-panel hidden">
+          <div class="toolbar">
+            <div class="pill-group" id="payment-filters">
+              <button class="pill active" data-status="all">All</button>
+              <button class="pill" data-status="pending">Pending</button>
+              <button class="pill" data-status="approved">Approved</button>
+              <button class="pill" data-status="paid">Paid</button>
+              <button class="pill" data-status="rejected">Rejected</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>#</th><th>User</th><th>Coins</th><th>₹ Amount</th><th>UPI ID</th><th>Status</th><th>Created</th><th>Actions</th></tr>
+                </thead>
+                <tbody id="payments-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Referrals -->
+        <section id="tab-referrals" class="tab-panel hidden">
+          <div class="two-col">
+            <div class="card">
+              <div class="card-header"><h3>Top Referrers</h3></div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>User</th><th>Referrals</th><th>Rewarded</th><th>Flag</th></tr></thead>
+                  <tbody id="top-referrers-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><h3>Suspicious Activity</h3></div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>User</th><th>Reason</th><th>Status</th><th>Action</th></tr></thead>
+                  <tbody id="suspicious-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Recent Referral Tree Edges</h3></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Referrer</th><th>Referred User</th><th>Rewarded</th><th>Joined</th></tr></thead>
+                <tbody id="edges-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Settings -->
+        <section id="tab-settings" class="tab-panel hidden">
+          <form id="settings-form">
+            <div class="card">
+              <div class="card-header">
+                <h3>1. Connect your bot</h3>
+                <span id="token-badge" class="badge">Not connected</span>
+              </div>
+              <div class="field" style="margin-bottom: 12px;">
+                <label>Bot token (from @BotFather)</label>
+                <input id="set-bot-token" type="password" placeholder="Leave blank to keep existing token" />
+              </div>
+              <div class="field" style="margin-bottom: 12px;">
+                <label>Channel link users must join</label>
+                <input id="set-channel-link" type="text" placeholder="https://t.me/mychannel" />
+              </div>
+              <div class="field" style="margin-bottom: 14px;">
+                <label>Support contact</label>
+                <input id="set-support" type="text" placeholder="@support" />
+              </div>
+              <div class="card-header" style="margin-bottom: 0;">
+                <div class="btn-group">
+                  <button type="button" id="btn-save-start" class="btn primary">Save & Start bot</button>
+                  <button type="button" id="btn-test-conn" class="btn secondary">Test connection</button>
+                </div>
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.9rem;">
+                  <input id="bot-on-toggle" type="checkbox" style="width:auto;" />
+                  <span id="bot-toggle-label">Bot is off</span>
+                </label>
+              </div>
+              <div id="test-conn-result" class="muted" style="margin-top: 10px;"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header"><h3>2. Rewards & withdrawals</h3></div>
+              <div class="form-grid">
+                <div class="field">
+                  <label>Coins per referral</label>
+                  <input id="set-reward" type="number" step="0.01" min="0" />
+                </div>
+                <div class="field">
+                  <label>Join bonus via referral (Coins)</label>
+                  <input id="set-welcome-bonus" type="number" step="0.01" min="0" />
+                </div>
+                <div class="field">
+                  <label>Lifetime commission %</label>
+                  <input id="set-commission" type="number" step="0.1" min="0" max="100" />
+                </div>
+                <div class="field">
+                  <label>Coins = ₹1</label>
+                  <input id="set-rate" type="number" min="1" />
+                </div>
+                <div class="field">
+                  <label>Min withdrawal (Coins)</label>
+                  <input id="set-min-withdraw" type="number" min="1" />
+                </div>
+                <div class="field">
+                  <label>Max withdrawal (Coins)</label>
+                  <input id="set-max-withdraw" type="number" min="1" />
+                </div>
+              </div>
+              <div style="margin-top: 14px;">
+                <button type="submit" class="btn secondary">Save Settings</button>
+              </div>
+            </div>
+
+            <details class="card advanced-box" style="margin-top: 0;">
+              <summary>Advanced settings</summary>
+              <div class="form-grid" style="margin-top: 12px;">
+                <div class="field checkbox-field" style="padding-top: 0;">
+                  <label><input id="set-require-join" type="checkbox" /> Require mandatory channel join</label>
+                </div>
+                <div class="field">
+                  <label>Channel ID override (only for private invite links, e.g. -100...)</label>
+                  <input id="set-channel-username" type="text" placeholder="Auto-detected from link" />
+                </div>
+                <div class="field">
+                  <label>Bot Mode</label>
+                  <select id="set-bot-mode">
+                    <option value="polling">Polling (default / local)</option>
+                    <option value="webhook">Webhook (recommended for cPanel)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Public HTTPS URL (for Webhook mode)</label>
+                  <input id="set-webhook-url" type="url" placeholder="https://bot.example.com" />
+                </div>
+              </div>
+            </details>
+          </form>
+
+          <form id="password-form" class="card">
+            <div class="card-header"><h3>Change Admin Password</h3></div>
+            <div class="form-grid">
+              <div class="field">
+                <label>Current Password</label>
+                <input id="pw-current" type="password" required />
+              </div>
+              <div class="field">
+                <label>New Password (min 6 chars)</label>
+                <input id="pw-new" type="password" minlength="6" required />
+              </div>
+            </div>
+            <button type="submit" class="btn secondary" style="margin-top: 12px;">Update Password</button>
+          </form>
+        </section>
+
+        <!-- Bot Texts -->
+        <section id="tab-texts" class="tab-panel hidden">
+          <form id="texts-form" class="card">
+            <div class="card-header">
+              <h3>Editable Bot Messages</h3>
+              <button type="submit" class="btn primary">Save Texts</button>
+            </div>
+            <p class="muted">Supports Markdown and placeholders like <code>{name}</code>, <code>{balance}</code>, <code>{rupees}</code>, <code>{link}</code>, <code>{support}</code>.</p>
+            <div id="texts-fields" class="texts-grid"></div>
+          </form>
+        </section>
+
+        <!-- Backups & Logs -->
+        <section id="tab-backups" class="tab-panel hidden">
+          <div class="two-col">
+            <div class="card">
+              <div class="card-header">
+                <h3>Database Backups</h3>
+                <button id="btn-create-backup" class="btn primary sm">Create Backup</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>File</th><th>Size</th><th>Created</th><th>Action</th></tr></thead>
+                  <tbody id="backups-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><h3>Restore Database</h3></div>
+              <p class="muted">Upload a previously downloaded <code>.db</code> backup file. A safety snapshot of the current database is created automatically before restoring.</p>
+              <input id="restore-file" type="file" accept=".db" />
+              <button id="btn-restore-backup" class="btn danger" style="margin-top: 12px;">Restore Selected File</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3>Activity Logs</h3></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th><th>Details</th><th>IP</th></tr></thead>
+                <tbody id="logs-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- User Profile Modal -->
+  <div id="user-modal" class="modal hidden">
+    <div class="modal-backdrop" id="close-user-modal-bg"></div>
+    <div class="modal-card">
+      <div class="card-header">
+        <h3 id="modal-user-title">User Profile</h3>
+        <button id="close-user-modal" class="icon-btn">✕</button>
+      </div>
+      <div id="modal-user-body"></div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

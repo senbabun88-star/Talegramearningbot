@@ -1,0 +1,28 @@
+{
+  "referral_reward_coins": 50,
+  "welcome_bonus_coins": 25,
+  "commission_percent": 10,
+  "coins_per_rupee": 100,
+  "min_withdrawal_coins": 500,
+  "max_withdrawal_coins": 50000,
+  "require_channel_join": true,
+  "channel_username": "",
+  "channel_invite_link": "",
+  "support_contact": "",
+  "bot_mode": "polling",
+  "webhook_url": "",
+  "bot_username": "",
+  "texts": {
+    "welcome": "👋 Welcome, {name}!\n\nInvite friends and earn coins you can withdraw directly to your UPI ID.",
+    "join_channel": "🔒 To use this bot, please join our official channel first.\n\nTap **Join Channel** below, then tap **Recheck**.",
+    "join_not_verified": "❌ We couldn't verify your channel membership yet. Please join the channel and tap **Recheck**.",
+    "main_menu": "🏠 *Main Menu*\n\nChoose an option below:",
+    "refer_earn": "🎁 *Refer & Earn*\n\n• Earn *{reward} coins* for each friend who joins and verifies.\n• Earn *{commission}% lifetime commission* on your referrals' rewards.\n\n🔗 *Your Referral Link:*\n`{link}`\n\n👥 Total Referrals: *{count}*",
+    "wallet": "💰 *Your Wallet*\n\nAvailable Balance: *{balance} coins* (₹{rupees})\nPending Withdrawal: *{reserved} coins*\nTotal Earned: *{earned} coins*\nUPI ID: `{upi}`\n\n📊 *Conversion Table*\n{table}",
+    "withdraw_prompt": "💸 *Payment Request*\n\nAvailable: *{balance} coins* (₹{rupees})\nMinimum Withdrawal: *{min} coins* (₹{min_rupees})\n\nSelect an amount below or send the number of coins to withdraw:",
+    "withdraw_upi_prompt": "📱 Please send your *UPI ID* (e.g. `username@upi`) for this withdrawal:",
+    "withdraw_success": "✅ *Withdrawal Request #{id} Submitted!*\n\nAmount: *{coins} coins* (₹{rupees})\nUPI ID: `{upi}`\nStatus: *Pending*\n\nYour coins have been reserved until processed.",
+    "help_support": "🆘 *Help & Support*\n\nNeed help? Contact: {support}\n\n• Rate: {rate} coins = ₹1\n• Withdrawals are processed via UPI.",
+    "blocked_user": "🚫 Your account has been suspended. Please contact support: {support}"
+  }
+}
