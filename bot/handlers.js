@@ -41,6 +41,8 @@ async function checkMembership(ctx, user, settings) {
     if (!user.channel_joined) {
       getDb().prepare(`UPDATE users SET channel_joined = 1, updated_at = datetime('now') WHERE id = ?`).run(user.id);
     }
+    const res = grantReferralRewardIfEligible(user.id);
+    if (res.rewarded) notifyReferrer(ctx, res).catch(() => {});
     return true;
   }
 
@@ -49,6 +51,8 @@ async function checkMembership(ctx, user, settings) {
     normalizeChannelId(settings.channel_invite_link);
   if (!chatId) {
     // Channel not configured yet -> allow access
+    const res = grantReferralRewardIfEligible(user.id);
+    if (res.rewarded) notifyReferrer(ctx, res).catch(() => {});
     return true;
   }
 
@@ -82,7 +86,7 @@ async function notifyReferrer(ctx, rewardResult) {
     if (rewardResult.welcomeCoins > 0 && rewardResult.userTelegramId) {
       await ctx.telegram.sendMessage(
         rewardResult.userTelegramId,
-        `🎁 Welcome! You received *${rewardResult.welcomeCoins} coins* bonus for joining via a referral link!`,
+        `🎁 Welcome! You received *${rewardResult.welcomeCoins} coins* bonus for joining the channel!`,
         { parse_mode: 'Markdown' }
       );
     }

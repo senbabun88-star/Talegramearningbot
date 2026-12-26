@@ -75,97 +75,110 @@ function grantReferralRewardIfEligible(userId) {
 
   const execTx = db.transaction(() => {
     const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
-    if (!user || !user.referred_by || user.referral_rewarded) {
-      return { rewarded: false };
-    }
-    if (user.is_blocked) {
+    if (!user || user.is_blocked) {
       return { rewarded: false };
     }
     if (settings.require_channel_join && !user.channel_joined) {
       return { rewarded: false };
     }
 
-    const referrer = db.prepare('SELECT * FROM users WHERE id = ?').get(user.referred_by);
-    if (!referrer || referrer.is_blocked) {
-      return { rewarded: false };
-    }
-
-    const rewardUnits = coinsToUnits(settings.referral_reward_coins);
+    let welcomeCoins = 0;
     const welcomeUnits = coinsToUnits(settings.welcome_bonus_coins ?? 25);
-    if (rewardUnits <= 0 && welcomeUnits <= 0) {
-      return { rewarded: false };
-    }
-
-    if (rewardUnits > 0) {
-      addEntry({
-        userId: referrer.id,
-        type: 'referral_bonus',
-        amountUnits: rewardUnits,
-        referenceType: 'user',
-        referenceId: user.id,
-        note: `Referral reward for user ${user.telegram_id}`
-      });
-    }
-
     if (welcomeUnits > 0) {
-      addEntry({
-        userId: user.id,
-        type: 'referral_bonus',
-        amountUnits: welcomeUnits,
-        referenceType: 'welcome',
-        referenceId: referrer.id,
-        note: `Welcome bonus for joining via referral #${referrer.id}`
-      });
+      const alreadyWelcomed = db
+        .prepare(`SELECT 1 FROM ledger WHERE user_id = ? AND reference_type = 'welcome' LIMIT 1`)
+        .get(user.id);
+      if (!alreadyWelcomed) {
+        addEntry({
+          userId: user.id,
+          type: 'referral_bonus',
+          amountUnits: welcomeUnits,
+          referenceType: 'welcome',
+          referenceId: user.referred_by || null,
+          note: 'First join welcome bonus'
+        });
+        welcomeCoins = unitsToCoins(welcomeUnits);
+        logAudit({
+          actor: 'bot',
+          action: 'welcome_bonus_granted',
+          targetType: 'user',
+          targetId: user.id,
+          details: { coins: welcomeCoins }
+        });
+      }
     }
 
-    db.prepare(`
-      UPDATE users
-      SET referral_rewarded = 1, updated_at = datetime('now')
-      WHERE id = ?
-    `).run(user.id);
-
-    logAudit({
-      actor: 'bot',
-      action: 'referral_reward_granted',
-      targetType: 'user',
-      targetId: referrer.id,
-      details: {
-        referred_user_id: user.id,
-        referrer_coins: unitsToCoins(rewardUnits),
-        welcome_coins: unitsToCoins(welcomeUnits)
-      }
-    });
-
+    let rewardCoins = 0;
+    let referrerId = null;
+    let referrerTelegramId = null;
     let commissionInfo = null;
-    const commissionPct = Number(settings.commission_percent || 0);
-    if (referrer.referred_by && commissionPct > 0 && rewardUnits > 0) {
-      const grandReferrer = db.prepare('SELECT * FROM users WHERE id = ?').get(referrer.referred_by);
-      if (grandReferrer && !grandReferrer.is_blocked) {
-        const commissionUnits = Math.round(rewardUnits * (commissionPct / 100));
-        if (commissionUnits > 0) {
-          addEntry({
-            userId: grandReferrer.id,
-            type: 'lifetime_commission',
-            amountUnits: commissionUnits,
-            referenceType: 'user',
-            referenceId: referrer.id,
-            note: `${commissionPct}% lifetime commission from referral #${referrer.id}`
-          });
-          commissionInfo = {
-            grandReferrerId: grandReferrer.id,
-            grandReferrerTelegramId: grandReferrer.telegram_id,
-            commissionCoins: unitsToCoins(commissionUnits)
-          };
+
+    if (user.referred_by && !user.referral_rewarded) {
+      const referrer = db.prepare('SELECT * FROM users WHERE id = ?').get(user.referred_by);
+      const rewardUnits = coinsToUnits(settings.referral_reward_coins);
+      if (referrer && !referrer.is_blocked && rewardUnits > 0) {
+        addEntry({
+          userId: referrer.id,
+          type: 'referral_bonus',
+          amountUnits: rewardUnits,
+          referenceType: 'user',
+          referenceId: user.id,
+          note: `Referral reward for user ${user.telegram_id}`
+        });
+
+        db.prepare(`
+          UPDATE users
+          SET referral_rewarded = 1, updated_at = datetime('now')
+          WHERE id = ?
+        `).run(user.id);
+
+        rewardCoins = unitsToCoins(rewardUnits);
+        referrerId = referrer.id;
+        referrerTelegramId = referrer.telegram_id;
+
+        logAudit({
+          actor: 'bot',
+          action: 'referral_reward_granted',
+          targetType: 'user',
+          targetId: referrer.id,
+          details: { referred_user_id: user.id, coins: rewardCoins }
+        });
+
+        const commissionPct = Number(settings.commission_percent || 0);
+        if (referrer.referred_by && commissionPct > 0) {
+          const grandReferrer = db.prepare('SELECT * FROM users WHERE id = ?').get(referrer.referred_by);
+          if (grandReferrer && !grandReferrer.is_blocked) {
+            const commissionUnits = Math.round(rewardUnits * (commissionPct / 100));
+            if (commissionUnits > 0) {
+              addEntry({
+                userId: grandReferrer.id,
+                type: 'lifetime_commission',
+                amountUnits: commissionUnits,
+                referenceType: 'user',
+                referenceId: referrer.id,
+                note: `${commissionPct}% lifetime commission from referral #${referrer.id}`
+              });
+              commissionInfo = {
+                grandReferrerId: grandReferrer.id,
+                grandReferrerTelegramId: grandReferrer.telegram_id,
+                commissionCoins: unitsToCoins(commissionUnits)
+              };
+            }
+          }
         }
       }
     }
 
+    if (welcomeCoins <= 0 && rewardCoins <= 0) {
+      return { rewarded: false };
+    }
+
     return {
       rewarded: true,
-      referrerId: referrer.id,
-      referrerTelegramId: referrer.telegram_id,
-      rewardCoins: unitsToCoins(rewardUnits),
-      welcomeCoins: unitsToCoins(welcomeUnits),
+      referrerId,
+      referrerTelegramId,
+      rewardCoins,
+      welcomeCoins,
       userTelegramId: user.telegram_id,
       commissionInfo
     };
