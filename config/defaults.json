@@ -3,7 +3,7 @@
   "welcome_bonus_coins": 25,
   "commission_percent": 10,
   "coins_per_rupee": 100,
-  "min_withdrawal_coins": 500,
+  "min_withdrawal_coins": 200,
   "max_withdrawal_coins": 50000,
   "require_channel_join": true,
   "channel_username": "",
